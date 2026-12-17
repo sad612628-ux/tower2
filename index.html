@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0c1220" />
+  <title>霓虹防線 — Neon Bastion</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700;800;900&display=swap');
+    :root { color-scheme: dark; --bg:#0b101b; --panel:#111a29; --panel2:#152033; --line:#263248; --muted:#8493a9; --text:#e9f0fa; --lime:#c6f36b; --cyan:#67deec; --gold:#f3c66b; --pink:#ff7497; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% -18%,#202c40 0%,#0b101b 55%); color:var(--text); font-family:'Noto Sans TC',system-ui,sans-serif; }
+    button { color:inherit; font:inherit; cursor:pointer }
+    .shell { max-width:1380px; margin:auto; padding:25px 30px 30px }
+    header { display:flex; align-items:center; justify-content:space-between; margin-bottom:21px; gap:18px }
+    .brand { display:flex; gap:13px; align-items:center }
+    .logo { display:grid; place-items:center; width:43px;height:43px;border:1px solid #455a59;border-radius:13px;background:linear-gradient(145deg,#d0f57a,#77c698);color:#14221c;font-size:21px;box-shadow:0 0 25px #c6f36b21 }
+    .brand-name { font-size:17px;font-weight:800;letter-spacing:.1em;line-height:1.2 }
+    .brand-sub { color:var(--muted);font:10px 'DM Mono',monospace;letter-spacing:.17em;margin-top:5px }
+    .header-right { display:flex;align-items:center;gap:12px;color:var(--muted);font:11px 'DM Mono',monospace;letter-spacing:.08em }
+    .live-dot { width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 11px var(--lime) }
+    .layout { display:grid;grid-template-columns:minmax(0,1fr) 294px;gap:17px;align-items:start }
+    .main-col { min-width:0 }
+    .hud { display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px }
+    .stat { padding:12px 15px 11px;background:#111a29eF;border:1px solid var(--line);border-radius:12px;min-height:68px }
+    .stat-label { color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.14em;display:flex;justify-content:space-between;align-items:center }
+    .stat-value { font:21px 'DM Mono',monospace;letter-spacing:-.06em;margin-top:5px;color:#f1f5fa }
+    .stat-value small { font-size:11px;color:#8796a9;letter-spacing:0 }
+    .health-value { color:var(--pink) }.money-value { color:var(--lime) }.wave-value { color:var(--cyan) }
+    .field-frame { position:relative;padding:8px;background:#101928;border:1px solid #29364a;border-radius:15px;box-shadow:0 18px 54px #0004;overflow:hidden }
+    .field-topline { display:flex;justify-content:space-between;align-items:center;padding:5px 7px 10px;color:#96a5b9;font:10px 'DM Mono',monospace;letter-spacing:.1em }
+    .field-topline span:last-child { color:#667890 }
+    .board-wrap { position:relative;width:100%;aspect-ratio:16/10;border-radius:9px;overflow:hidden;background:#182435 }
+    canvas { width:100%;height:100%;display:block;touch-action:manipulation;cursor:crosshair }
+    .board-hint { position:absolute;left:12px;bottom:11px;padding:5px 8px;border:1px solid #ffffff16;border-radius:6px;background:#101a28c9;color:#b7c5d6;font-size:10px;pointer-events:none;backdrop-filter:blur(5px) }
+    .field-bottom { height:31px;display:flex;align-items:center;justify-content:space-between;padding:7px 7px 0;color:#77879d;font-size:10px }
+    .field-bottom .key { color:#b0bfd0;font-family:'DM Mono',monospace }
+    .side-col { display:flex;flex-direction:column;gap:12px }
+    .panel { padding:15px;background:linear-gradient(150deg,#141f30,#101827);border:1px solid var(--line);border-radius:13px }
+    .panel-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:13px }
+    .panel-title { font-size:12px;font-weight:800;letter-spacing:.08em }
+    .panel-kicker { color:#72839b;font:9px 'DM Mono',monospace;letter-spacing:.13em }
+    .tower-list { display:grid;gap:8px }
+    .tower-card { position:relative;display:grid;grid-template-columns:43px 1fr auto;align-items:center;gap:10px;text-align:left;width:100%;padding:9px 10px;border:1px solid #29364b;border-radius:10px;background:#131e2d;transition:transform .16s,border-color .16s,background .16s }
+    .tower-card:hover { transform:translateY(-1px);border-color:#586a7e;background:#19263a }
+    .tower-card.chosen { border-color:var(--lime);background:#1e2b31;box-shadow:inset 0 0 0 1px #c6f36b22 }
+    .tower-icon { width:39px;height:39px;display:grid;place-items:center;border-radius:9px;font-size:20px;background:#283839;color:var(--lime) }
+    .tower-card[data-type="cannon"] .tower-icon { background:#392f28;color:var(--gold) }
+    .tower-card[data-type="frost"] .tower-icon { background:#24363d;color:var(--cyan) }
+    .tower-card[data-type="sniper"] .tower-icon { background:#392a30;color:#ff9f89 }
+    .tower-card[data-type="scatter"] .tower-icon { background:#2d392d;color:#b9e580 }
+    .tower-card[data-type="mortar"] .tower-icon { background:#3b3428;color:#f0c376 }
+    .tower-card[data-type="laser"] .tower-icon { background:#293443;color:#9fd4ff }
+    .tower-card[data-type="mark"] .tower-icon { background:#312d42;color:#c6b5ff }
+    .tower-name { font-size:12px;font-weight:800 }.tower-desc { margin-top:3px;font-size:9px;color:#8d9caf;white-space:nowrap }
+    .tower-cost { font:11px 'DM Mono',monospace;color:var(--lime);align-self:start;padding-top:3px }
+    .tower-card[data-type="cannon"] .tower-cost { color:var(--gold) }.tower-card[data-type="frost"] .tower-cost { color:var(--cyan) }
+    .tower-footer { margin-top:10px;padding-top:10px;border-top:1px solid #253147;color:#7e8ea4;font-size:10px;line-height:1.7 }
+    .action-panel { display:grid;gap:9px }
+    .action-main { width:100%;padding:12px;border:0;border-radius:9px;background:var(--lime);color:#17211b;font-size:13px;font-weight:900;letter-spacing:.06em;box-shadow:0 5px 20px #c6f36b1a;transition:filter .15s,transform .15s }
+    .action-main:hover { filter:brightness(1.07);transform:translateY(-1px) }.action-main:disabled { cursor:not-allowed;opacity:.5;filter:grayscale(.6);transform:none }
+    .action-row { display:grid;grid-template-columns:1fr 1fr;gap:8px }
+    .action-secondary { padding:9px;border:1px solid #334258;border-radius:8px;background:#182437;color:#c4d0df;font-size:10px;font-weight:700 }
+    .action-secondary:hover:not(:disabled) { border-color:#60748e;background:#1c2b41 }.action-secondary:disabled { opacity:.4;cursor:not-allowed }
+    .selection { min-height:91px }
+    .selection-empty { color:#8392a6;font-size:11px;line-height:1.8 }
+    .selection-top { display:flex;justify-content:space-between;align-items:flex-start }
+    .selection-name { font-size:13px;font-weight:800 }.selection-level { padding:3px 7px;border:1px solid #3a4b60;border-radius:5px;color:var(--lime);font:9px 'DM Mono',monospace }
+    .selection-stats { margin:8px 0 11px;color:#9aabc0;font:10px 'DM Mono',monospace }
+    .selection-actions { display:grid;grid-template-columns:1fr 1fr;gap:7px }
+    .selection-actions button { padding:7px 6px;border:1px solid #344359;border-radius:7px;background:#182437;font-size:10px;font-weight:700 }
+    .selection-actions .upgrade-btn { background:#263629;border-color:#455b3b;color:#d2f191 }
+    .selection-actions button:disabled { opacity:.42;cursor:not-allowed }
+    .evolution-prompt { margin:0 0 7px;color:#d0dce8;font-size:10px;font-weight:700 }
+    .evolution-options { display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px }
+    .evolution-option { min-height:52px;padding:7px 8px;text-align:left;border:1px solid #814f49;border-radius:8px;background:linear-gradient(145deg,#382829,#211f2a);color:#ffad8e }
+    .evolution-option.speed { border-color:#36746f;background:linear-gradient(145deg,#1d3839,#1b2833);color:#8ae8d3 }
+    .evolution-option.demon { border-color:#824155;background:linear-gradient(145deg,#3b202d,#271b29);color:#ff9cab }
+    .evolution-option.deity { border-color:#897546;background:linear-gradient(145deg,#393321,#282638);color:#ffe5a0 }
+    .evolution-option.poison { border-color:#657b3d;background:linear-gradient(145deg,#303b24,#202c29);color:#c8ea8a }
+    .evolution-option.storm { border-color:#66548f;background:linear-gradient(145deg,#302846,#20253a);color:#c4b4ff }
+    .evolution-option:hover:not(:disabled) { filter:brightness(1.2) }
+    .evolution-option:disabled { opacity:.42;cursor:not-allowed }
+    .evolution-option strong { display:block;font-size:10px;line-height:1.4 }
+    .evolution-option small { display:block;margin-top:3px;color:#afbdc9;font:9px 'DM Mono',monospace }
+    .evolution-badge { margin:0 0 9px;padding:6px 8px;border:1px solid #425366;border-radius:7px;background:#162334;color:#c3d0df;font-size:9px;line-height:1.6 }
+    .evolution-badge strong { font-size:10px }
+    .ultimate-badge { margin:0 0 9px;padding:7px 8px;border:1px solid #aa8e49;border-radius:7px;background:linear-gradient(135deg,#3c3421,#202433);color:#ffe7a3;font-size:10px;line-height:1.6 }
+    .ultimate-btn { width:100%;margin-bottom:8px;padding:8px;border:1px solid #b6964d;border-radius:8px;background:linear-gradient(110deg,#79602b,#b68c3c);color:#fff4cf;font-size:10px;font-weight:900;letter-spacing:.03em }
+    .ultimate-btn:hover:not(:disabled) { filter:brightness(1.12) }
+    .ultimate-btn:disabled { opacity:.42;cursor:not-allowed }
+    .field-effects { display:flex;align-items:center;gap:10px }
+    .divine-status { color:#ffe29a;font:10px 'DM Mono',monospace;letter-spacing:.04em }
+    .enemy-speed-status { color:#ff9a9e;font:10px 'DM Mono',monospace;letter-spacing:.04em }
+    .tip-line { display:flex;gap:9px;align-items:flex-start;color:#8493a6;font-size:10px;line-height:1.7 }
+    .tip-icon { color:var(--gold);font-size:13px;line-height:1.4 }
+    .toast { position:absolute;z-index:4;left:50%;top:49px;transform:translate(-50%,-8px);padding:9px 14px;border:1px solid #ffffff22;border-radius:8px;background:#101a28ec;color:#eff4fc;font-size:11px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;box-shadow:0 8px 25px #0004 }
+    .toast.show { opacity:1;transform:translate(-50%,0) }
+    .overlay { position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#0b1219b0;backdrop-filter:blur(5px);transition:opacity .2s }
+    .overlay.hidden { opacity:0;pointer-events:none }
+    .overlay-card { width:min(84%,390px);padding:24px 26px;text-align:center;border:1px solid #455369;border-radius:16px;background:linear-gradient(155deg,#1a293b,#111a28);box-shadow:0 18px 60px #0008 }
+    .overlay-icon { margin:0 auto 11px;width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:#293a34;color:var(--lime);font-size:22px }
+    .overlay h2 { margin:0;font-size:21px;font-weight:900;letter-spacing:.08em }
+    .overlay p { margin:9px 0 17px;color:#9aabc0;font-size:11px;line-height:1.9 }
+    .overlay button { padding:10px 22px;border:0;border-radius:8px;background:var(--lime);color:#18221b;font-size:12px;font-weight:900 }
+    .progress-track { height:3px;background:#273448;border-radius:3px;margin-top:12px;overflow:hidden }.progress-fill { height:100%;width:0;background:var(--lime);transition:width .15s linear }
+    footer { margin-top:17px;display:flex;justify-content:space-between;color:#56667b;font:9px 'DM Mono',monospace;letter-spacing:.11em }
+    @media (max-width:920px) { .shell{padding:20px 18px}.layout{grid-template-columns:minmax(0,1fr) 270px;gap:12px}.stat{padding:10px 11px}.panel{padding:12px} }
+    @media (max-width:700px) { .shell{padding:14px 12px 20px}header{margin-bottom:14px}.header-right{font-size:9px}.brand-name{font-size:15px}.layout{grid-template-columns:1fr}.hud{gap:7px}.stat{min-height:61px;padding:9px}.stat-label{font-size:9px}.stat-value{font-size:18px}.side-col{display:grid;grid-template-columns:1fr 1fr;align-items:start}.panel:first-child{grid-row:span 2}.tower-card{grid-template-columns:35px 1fr auto;padding:8px 7px;gap:7px}.tower-icon{width:33px;height:34px;font-size:17px}.tower-name{font-size:11px}.tower-desc{font-size:8px}.tower-cost{font-size:10px}.tower-footer{font-size:9px}.panel-title{font-size:11px}.selection-empty{font-size:10px}.field-bottom{font-size:9px}footer{font-size:8px} }
+    @media (max-width:700px) { .field-topline{flex-wrap:wrap;row-gap:5px}.field-effects{order:3;width:100%;justify-content:center}.evolution-options{gap:6px}.evolution-option{padding:6px} }
+    @media (max-width:430px) { .side-col{grid-template-columns:1fr}.panel:first-child{grid-row:auto}.tower-list{grid-template-columns:1fr 1fr}.tower-card{grid-template-columns:33px 1fr}.tower-cost{grid-column:2;padding-top:0}.panel{padding:11px}.hud{grid-template-columns:repeat(4,minmax(0,1fr))}.stat-label{letter-spacing:.06em}.board-hint{font-size:9px} }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><div class="logo">✳</div><div><div class="brand-name">霓虹防線</div><div class="brand-sub">NEON BASTION&nbsp; / &nbsp;SECTOR 07</div></div></div>
+      <div class="header-right"><span class="live-dot"></span><span>防禦系統在線</span><span style="color:#3d4a5d">·</span><span>TW-07</span></div>
+    </header>
+    <div class="layout">
+      <main class="main-col">
+        <section class="hud">
+          <div class="stat"><div class="stat-label">基地完整度 <span>♥</span></div><div class="stat-value health-value" id="lives">20 <small>/ 20</small></div></div>
+          <div class="stat"><div class="stat-label">能源晶片 <span>◆</span></div><div class="stat-value money-value" id="money">180</div></div>
+          <div class="stat"><div class="stat-label">防守波次 <span>⌁</span></div><div class="stat-value wave-value" id="wave">— <small>/ 無限</small></div></div>
+          <div class="stat"><div class="stat-label">已攔截 <span>✦</span></div><div class="stat-value" id="kills">0</div></div>
+        </section>
+        <section class="field-frame">
+          <div class="field-topline"><span>作戰區域 &nbsp; / &nbsp; 沿線部署防禦單位</span><span class="field-effects"><span class="divine-status" id="divineStatus" hidden></span><span class="enemy-speed-status" id="enemySpeedStatus" hidden></span></span><span>GRID 16 × 10</span></div>
+          <div class="board-wrap" id="boardWrap">
+            <canvas id="game" aria-label="塔防遊戲地圖"></canvas>
+            <div class="board-hint" id="boardHint">選擇防禦塔，再點擊空地部署</div>
+            <div class="toast" id="toast"></div>
+            <div class="overlay" id="overlay">
+              <div class="overlay-card"><div class="overlay-icon" id="overlayIcon">✳</div><h2 id="overlayTitle">守住這條防線</h2><p id="overlayText">敵方訊號正接近扇區邊界。<br>沿著路線部署防禦塔，保護基地核心。</p><button id="overlayBtn">開始部署</button></div>
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="field-bottom"><span>路線已標記 <span class="key">·</span> 建造格以游標預覽</span><span>SPACE 暫停 &nbsp; / &nbsp; ESC 取消</span></div>
+        </section>
+        <footer><span>NEON BASTION &nbsp;—&nbsp; FRONTIER DEFENSE COMMAND</span><span>BUILD / ADAPT / SURVIVE</span></footer>
+      </main>
+      <aside class="side-col">
+        <section class="panel">
+          <div class="panel-head"><div class="panel-title">部署防禦塔</div><div class="panel-kicker">SELECT UNIT</div></div>
+          <div class="tower-list">
+            <button class="tower-card" data-type="pulse"><span class="tower-icon">⌁</span><span><span class="tower-name">脈衝塔</span><div class="tower-desc">快速連射 · 均衡射程</div></span><span class="tower-cost">◆ 70</span></button>
+            <button class="tower-card" data-type="cannon"><span class="tower-icon">◈</span><span><span class="tower-name">重砲塔</span><div class="tower-desc">範圍爆發 · 重裝單位</div></span><span class="tower-cost">◆ 110</span></button>
+            <button class="tower-card" data-type="frost"><span class="tower-icon">❄</span><span><span class="tower-name">寒霜塔</span><div class="tower-desc">冰凍減速 · 戰術支援</div></span><span class="tower-cost">◆ 95</span></button>
+            <button class="tower-card" data-type="sniper"><span class="tower-icon">⌖</span><span><span class="tower-name">狙擊塔</span><div class="tower-desc">超遠射程 · 高傷害</div></span><span class="tower-cost">◆ 145</span></button>
+            <button class="tower-card" data-type="scatter"><span class="tower-icon">⋈</span><span><span class="tower-name">散射塔</span><div class="tower-desc">扇形齊射 · 多重目標</div></span><span class="tower-cost">◆ 105</span></button>
+            <button class="tower-card" data-type="mortar"><span class="tower-icon">◉</span><span><span class="tower-name">迫擊砲塔</span><div class="tower-desc">遠距轟炸 · 大範圍濺射</div></span><span class="tower-cost">◆ 155</span></button>
+            <button class="tower-card" data-type="laser"><span class="tower-icon">╱</span><span><span class="tower-name">穿透雷射塔</span><div class="tower-desc">貫穿直線上的敵人</div></span><span class="tower-cost">◆ 120</span></button>
+            <button class="tower-card" data-type="mark"><span class="tower-icon">⌑</span><span><span class="tower-name">標記塔</span><div class="tower-desc">弱點標記 · 全塔增傷</div></span><span class="tower-cost">◆ 100</span></button>
+          </div>
+          <div class="tower-footer">選取單位後，點擊空格完成部署。<br>LV.3 解鎖六路進化，LV.5 開啟終極攻擊。</div>
+        </section>
+        <section class="panel action-panel">
+          <div class="panel-head" style="margin-bottom:0"><div class="panel-title">戰場控制</div><div class="panel-kicker" id="runStatus">READY</div></div>
+          <button class="action-main" id="waveBtn">▶ &nbsp; 開始第 1 波</button>
+          <div class="action-row"><button class="action-secondary" id="pauseBtn" disabled>Ⅱ &nbsp; 暫停</button><button class="action-secondary" id="speedBtn">▷ &nbsp; 速度 ×1</button></div>
+        </section>
+        <section class="panel selection" id="selectionPanel">
+          <div class="panel-head" style="margin-bottom:8px"><div class="panel-title">單位資訊</div><div class="panel-kicker">UNIT STATUS</div></div>
+          <div class="selection-empty" id="selectionEmpty">點選已部署的防禦塔，<br>查看狀態、升級或回收單位。</div>
+          <div id="selectionInfo" hidden></div>
+        </section>
+        <section class="panel tip-line"><span class="tip-icon">✦</span><span>毒蝕造成持續傷害，雷霆可連鎖兩名敵人。魔王召喚魔獸助戰；神明佈滿小神並持續強化全塔。場上有魔王、神明或終極塔時，敵人每波加速 5%。</span></section>
+      </aside>
+    </div>
+  </div>
+  <script>
+  (() => {
+    'use strict';
+    const COLS=16, ROWS=10;
+    const route=[[0,1.5],[3,1.5],[3,5],[6.5,5],[6.5,2],[10,2],[10,7],[13.5,7],[13.5,4],[16,4]];
+    function makeEvolutionSet(n){return {attack:{name:n.attack,icon:'✦',color:'#ff9274',damage:1.8,rate:1},speed:{name:n.speed,icon:'≫',color:'#70e4d0',damage:1.08,rate:.58},demon:{name:n.demon,icon:'♛',color:'#f46d83',damage:2.4,rate:1,beastDamage:.72},deity:{name:n.deity||'神諭降臨',icon:'☼',color:'#ffe29a',damage:1.12,rate:.5},poison:{name:n.poison,icon:'☣',color:'#a9dc6c',damage:1.4,rate:1,poisonDps:.14,poisonDuration:4},storm:{name:n.storm,icon:'ϟ',color:'#b49aff',damage:1.3,rate:1,chainCount:2,chainDamage:.42,chainRange:1.3}}}
+    const towerTypes={
+      pulse:{name:'脈衝塔',cost:70,damage:13,rate:.48,range:2.05,color:'#c6f36b',bullet:'#dcff8e',icon:'⌁',upgrade:62,evolutionCost:115,desc:'快速連射',evolutions:{attack:{name:'聚能核心',icon:'✦',color:'#ff9274',damage:1.8,rate:1},speed:{name:'閃弧線圈',icon:'≫',color:'#70e4d0',damage:1.08,rate:.58},demon:{name:'魔王契約',icon:'♛',color:'#f46d83',damage:2.4,rate:1,beastDamage:.72},deity:{name:'神諭降臨',icon:'☼',color:'#ffe29a',damage:1.12,rate:.5},poison:{name:'蝕能核心',icon:'☣',color:'#a9dc6c',damage:1.4,rate:1,poisonDps:.14,poisonDuration:4},storm:{name:'閃電線圈',icon:'ϟ',color:'#b49aff',damage:1.3,rate:1,chainCount:2,chainDamage:.42,chainRange:1.3}}},
+      cannon:{name:'重砲塔',cost:110,damage:42,rate:1.3,range:2.3,color:'#f3c66b',bullet:'#ffd38a',icon:'◈',upgrade:88,evolutionCost:145,desc:'範圍爆發',evolutions:{attack:{name:'地裂攻城炮',icon:'✹',color:'#ff9274',damage:1.8,rate:1,splash:1.45},speed:{name:'颶風連發炮',icon:'≫',color:'#70e4d0',damage:1.08,rate:.58},demon:{name:'魔王攻城契約',icon:'♛',color:'#f46d83',damage:2.4,rate:1,beastDamage:.72},deity:{name:'神諭降臨',icon:'☼',color:'#ffe29a',damage:1.12,rate:.5},poison:{name:'腐蝕彈頭',icon:'☣',color:'#a9dc6c',damage:1.4,rate:1,poisonDps:.14,poisonDuration:4},storm:{name:'雷暴砲芯',icon:'ϟ',color:'#b49aff',damage:1.3,rate:1,chainCount:2,chainDamage:.42,chainRange:1.3}}},
+      frost:{name:'寒霜塔',cost:95,damage:8,rate:.82,range:2.0,color:'#67deec',bullet:'#9df3f4',icon:'❄',upgrade:76,evolutionCost:130,desc:'冰凍減速',evolutions:{attack:{name:'極凍稜鏡',icon:'✧',color:'#ff9274',damage:1.8,rate:1,slowFactor:.32,slowDuration:2.4},speed:{name:'雪暴矩陣',icon:'≫',color:'#70e4d0',damage:1.08,rate:.58},demon:{name:'魔王寒霜契約',icon:'♛',color:'#f46d83',damage:2.4,rate:1,beastDamage:.72},deity:{name:'神諭降臨',icon:'☼',color:'#ffe29a',damage:1.12,rate:.5},poison:{name:'劇毒霜晶',icon:'☣',color:'#a9dc6c',damage:1.4,rate:1,poisonDps:.14,poisonDuration:4},storm:{name:'極光電弧',icon:'ϟ',color:'#b49aff',damage:1.3,rate:1,chainCount:2,chainDamage:.42,chainRange:1.3}}},
+      sniper:{name:'狙擊塔',cost:145,damage:82,rate:2.45,range:3.8,color:'#ff9f89',bullet:'#ffd0bf',icon:'⌖',upgrade:112,evolutionCost:160,desc:'超遠射程',projectileSpeed:11,evolutions:makeEvolutionSet({attack:'裂甲瞄準鏡',speed:'疾風彈匣',demon:'魔王狙殺契約',deity:'神諭瞄準鏡',poison:'蝕骨子彈',storm:'雷雲準星'})},
+      scatter:{name:'散射塔',cost:105,damage:13,rate:.78,range:2.0,color:'#b9e580',bullet:'#d9ff9e',icon:'⋈',upgrade:82,evolutionCost:130,desc:'多重目標',projectileSpeed:8.2,scatterCount:3,scatterDamage:.72,evolutions:makeEvolutionSet({attack:'破片彈鼓',speed:'旋風槍機',demon:'魔王散射契約',deity:'神諭彈幕',poison:'腐蝕霰彈',storm:'雷鳴散射'})},
+      mortar:{name:'迫擊砲塔',cost:155,damage:64,rate:2.05,range:3.15,color:'#f0c376',bullet:'#ffe0a0',icon:'◉',upgrade:120,evolutionCost:175,desc:'遠距範圍轟炸',projectileSpeed:3.8,splash:1.05,splashDamage:.62,evolutions:makeEvolutionSet({attack:'地裂彈頭',speed:'急射砲機',demon:'魔王攻城契約',deity:'神諭落星砲',poison:'瘴雲炮彈',storm:'雷暴迫擊'})},
+      laser:{name:'穿透雷射塔',cost:120,damage:28,rate:.92,range:2.85,color:'#9fd4ff',bullet:'#d0f0ff',icon:'╱',upgrade:96,evolutionCost:145,desc:'貫穿直線敵人',projectileSpeed:13,pierceCount:2,pierceDamage:.56,pierceWidth:.2,evolutions:makeEvolutionSet({attack:'聚焦稜鏡',speed:'超頻鏡組',demon:'魔王灼魂契約',deity:'神諭光束',poison:'蝕光稜鏡',storm:'雷鏈光束'})},
+      mark:{name:'標記塔',cost:100,damage:16,rate:1.1,range:3.0,color:'#c6b5ff',bullet:'#e5d9ff',icon:'⌑',upgrade:88,evolutionCost:140,desc:'標記弱點 · 全塔增傷',projectileSpeed:8.5,markDuration:3.2,markBonus:.3,evolutions:makeEvolutionSet({attack:'弱點分析器',speed:'高速標記器',demon:'魔王獵印',deity:'神諭觀測台',poison:'毒印符文',storm:'雷印符'})}
+    };
+    const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+    const ultimateSprites={};
+    for(const [type,file] of Object.entries({pulse:'assets/ultimate-pulse.png',cannon:'assets/ultimate-cannon.png',frost:'assets/ultimate-frost.png'})){const image=new Image();image.decoding='async';image.onload=()=>draw();ultimateSprites[type]=image;if(location.protocol==='file:'){image.src=file}else{fetch(`${file}.b64`).then(response=>{if(!response.ok)throw new Error(`Image data unavailable: ${file}`);return response.text()}).then(encoded=>{image.src=`data:image/png;base64,${encoded.trim()}`}).catch(()=>{image.src=file})}}
+    const ULTIMATE_COST=420;
+    const $=id=>document.getElementById(id);
+    let W=0,H=0,cell=0,dpr=1, now=0,last=0;
+    let money=180,lives=20,wave=0,kills=0,score=0,started=false,running=false,gameOver=false,speed=1;
+    let towers=[],enemies=[],bullets=[],particles=[],floating=[],summonedBeasts=[],lightningLinks=[],laserBeams=[],spawnQueue=[],spawnTimer=0,selectedType=null,selectedTower=null,hoverCell=null,toastTimer=0;
+    let divineBuffDamage=0,enemySpeedStacks=0,lastDivinePercent=-1;
+    const towerCards=[...document.querySelectorAll('.tower-card')];
+    const segmentLengths=[];let totalPath=0;
+    for(let i=0;i<route.length-1;i++){const d=Math.hypot(route[i+1][0]-route[i][0],route[i+1][1]-route[i][1]);segmentLengths.push(d);totalPath+=d;}
+    function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);W=canvas.width;H=canvas.height;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;cell=W/COLS;draw();}
+    function routeCells(){const s=new Set();for(let i=0;i<route.length-1;i++){const [ax,ay]=route[i],[bx,by]=route[i+1];const steps=Math.ceil(Math.hypot(bx-ax,by-ay)*8);for(let n=0;n<=steps;n++){const t=n/steps,x=ax+(bx-ax)*t,y=ay+(by-ay)*t,c=Math.floor(x),r=Math.floor(y);if(c>=0&&c<COLS&&r>=0&&r<ROWS)s.add(`${c},${r}`)}}return s;}
+    const pathSet=routeCells();
+    function screenPoint(p){return [p[0]*cell,p[1]*cell]}
+    function enemySpeedThreatActive(){return towers.some(t=>t.ultimate||t.evolution==='demon'||t.evolution==='deity')}
+    function updateFieldEffects(){const gods=towers.filter(t=>t.evolution==='deity').length,divine=$('divineStatus'),enemy=$('enemySpeedStatus');divine.hidden=gods===0&&divineBuffDamage===0;divine.textContent=`小神 BUFF +${Math.round(divineBuffDamage*100)}%`;enemy.hidden=enemySpeedStacks===0&&!enemySpeedThreatActive();enemy.textContent=enemySpeedThreatActive()?`敵速 +${enemySpeedStacks*5}% · 每波 +5%`:`敵速 +${enemySpeedStacks*5}%`}
+    function updateHud(){ $('lives').innerHTML=`${Math.max(0,lives)} <small>/ 20</small>`;$('money').textContent=money;$('wave').innerHTML=wave?`${wave} <small>/ 無限</small>`:`— <small>/ 無限</small>`;$('kills').textContent=kills;$('pauseBtn').disabled=!started||gameOver;$('waveBtn').disabled=gameOver||running||spawnQueue.length>0||enemies.length>0;$('waveBtn').textContent=running?'波次進行中…':`▶　開始第 ${wave+1} 波`;$('runStatus').textContent=gameOver?'FAILED':running?'DEFENDING':started?'STANDBY':'READY';$('pauseBtn').textContent=running?'Ⅱ　暫停':'▶　繼續';$('speedBtn').textContent=`▷　速度 ×${speed}`;updateFieldEffects();renderSelection();}
+    function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1450)}
+    function showOverlay(title,text,button,icon='✳'){ $('overlayTitle').textContent=title;$('overlayText').innerHTML=text;$('overlayBtn').textContent=button;$('overlayIcon').textContent=icon;$('overlay').classList.remove('hidden') }
+    function hideOverlay(){ $('overlay').classList.add('hidden') }
+    function beginWave(){if(gameOver||running||spawnQueue.length||enemies.length)return;started=true;wave++;if(enemySpeedThreatActive())enemySpeedStacks++;running=true;selectedTower=null;selectedType=null;const count=6+wave*2;spawnQueue=[];for(let i=0;i<count;i++){let kind='scout';if(wave>=2&&i%5===4)kind='runner';if(wave>=3&&i%6===3)kind='brute';if(wave%5===0&&i===count-1)kind='boss';spawnQueue.push(kind)}spawnTimer=.25;hideOverlay();updateHud();toast(`第 ${wave} 波敵方訊號接近`);}
+    function typeData(kind){const scale=1+Math.floor((wave-1)/2)*.2,speedScale=1+enemySpeedStacks*.05;const data={scout:{hp:48*scale,speed:1.45*speedScale,reward:13,radius:.19,color:'#ff7893',lives:1},runner:{hp:34*scale,speed:2.28*speedScale,reward:15,radius:.155,color:'#ffc16d',lives:1},brute:{hp:148*scale,speed:.83*speedScale,reward:24,radius:.245,color:'#b89aff',lives:2},boss:{hp:620*(1+Math.floor(wave/5)*.16),speed:.62*speedScale,reward:95,radius:.34,color:'#ff5e79',lives:5}};return data[kind]}
+    function createEnemy(kind){const d=typeData(kind);enemies.push({kind,...d,maxHp:d.hp,hp:d.hp,seg:0,segmentProgress:0,x:route[0][0],y:route[0][1],travelled:0,slowUntil:0,slowFactor:1,poisonEffects:[],hitFlash:0});}
+    function startWaveAction(){if(!started){beginWave();return}if(!running){if(gameOver){restart();return}running=true;hideOverlay();updateHud();return}running=false;showOverlay('防線暫停','部署狀況已保留。<br>準備好後即可繼續防守。','繼續防守','Ⅱ');updateHud()}
+    function restart(){money=180;lives=20;wave=0;kills=0;score=0;started=false;running=false;gameOver=false;speed=1;towers=[];enemies=[];bullets=[];particles=[];floating=[];summonedBeasts=[];lightningLinks=[];laserBeams=[];spawnQueue=[];spawnTimer=0;divineBuffDamage=0;enemySpeedStacks=0;lastDivinePercent=-1;selectedType=null;selectedTower=null;hideOverlay();showOverlay('守住這條防線','敵方訊號正接近扇區邊界。<br>沿著路線部署防禦塔，保護基地核心。','開始部署');updateHud();draw()}
+    function canPlace(c,r){return c>=0&&c<COLS&&r>=0&&r<ROWS&&!pathSet.has(`${c},${r}`)&&!towers.some(t=>t.c===c&&t.r===r)}
+    function worldPos(ev){const r=canvas.getBoundingClientRect();return {x:(ev.clientX-r.left)/r.width*COLS,y:(ev.clientY-r.top)/r.height*ROWS}}
+    function placeTower(type,c,r){const spec=towerTypes[type];if(!canPlace(c,r)){toast('此處無法部署防禦塔');return}if(money<spec.cost){toast('能源晶片不足');return}money-=spec.cost;const t={type,c,r,level:1,evolution:null,ultimate:false,cooldown:.2,summonCooldown:3,spent:spec.cost,kills:0};towers.push(t);selectedTower=t;selectedType=null;updateHud();toast(`${spec.name}已部署`);}
+    function selectType(type){const spec=towerTypes[type];if(gameOver)return;if(money<spec.cost){toast('能源晶片不足');return}selectedType=selectedType===type?null:type;selectedTower=null;renderSelection();towerCards.forEach(b=>b.classList.toggle('chosen',b.dataset.type===selectedType));$('boardHint').textContent=selectedType?`部署${spec.name} · 點擊任意空格放置 · ESC 取消`:'選擇防禦塔，再點擊空地部署';}
+    function evolutionCostFor(type,path){const base=towerTypes[type].evolutionCost;return base+(path==='demon'?70:path==='deity'?100:path==='poison'?90:path==='storm'?110:0)}
+    function evolutionOption(t,path,label,detail,extraClass=''){const evo=towerTypes[t.type].evolutions[path],cost=evolutionCostFor(t.type,path),id=`evolve${path[0].toUpperCase()}${path.slice(1)}Btn`;return `<button class="evolution-option ${extraClass}" id="${id}" style="border-color:${evo.color}88;color:${evo.color}" ${money<cost?'disabled':''}><strong>${evo.icon} ${label} · ${evo.name}</strong><small>${detail} · ${cost} ◆</small></button>`}
+    function renderSelection(){
+      const empty=$('selectionEmpty'),info=$('selectionInfo');
+      if(!selectedTower||!towers.includes(selectedTower)){selectedTower=null;empty.hidden=false;info.hidden=true;return}
+      const t=selectedTower,s=towerTypes[t.type],d=statsFor(t),waiting=t.level>=3&&!t.evolution,evo=t.evolution?s.evolutions[t.evolution]:null,canUltimate=t.level>=5&&!!t.evolution&&!t.ultimate;
+      empty.hidden=true;info.hidden=false;
+      const upcost=Math.round(s.upgrade*(1+(t.level-1)*.55)),evoColor=t.ultimate?'#ffe29a':(evo?.color||s.color);
+      const evoPrompt=waiting?`<div class="evolution-prompt">選擇進化方向</div><div class="evolution-options">${evolutionOption(t,'attack','攻擊','傷害 +80%')}${evolutionOption(t,'speed','速度','攻速 +72% · 傷害 +8%','speed')}${evolutionOption(t,'demon','魔王','傷害 +140% · 召喚魔獸','demon')}${evolutionOption(t,'deity','神明','攻速 +100% · 滿格小神','deity')}${evolutionOption(t,'poison','毒蝕','傷害 +40% · 持續中毒','poison')}${evolutionOption(t,'storm','雷霆','傷害 +30% · 連鎖兩敵','storm')}</div>`:'';
+      const evoDetails={attack:'攻擊進化 · 傷害 +80%',speed:'速度進化 · 攻速 +72% · 傷害 +8%',demon:'魔王進化 · 傷害 +140% · 魔獸助戰',deity:'神明進化 · 攻速 +100% · 小神持續增益',poison:'毒蝕進化 · 傷害 +40% · 命中後持續傷害',storm:'雷霆進化 · 傷害 +30% · 最多連鎖兩名敵人'};
+      const evoBadge=evo?`<div class="evolution-badge" style="border-color:${evo.color}66"><strong style="color:${evo.color}">${evo.icon} ${evo.name}</strong>　${evoDetails[t.evolution]}</div>`:'';
+      const ultimateBadge=t.ultimate?`<div class="ultimate-badge">✧ <strong>終極型態</strong>　攻擊力 +500%</div>`:'';
+      const ultimateAction=canUltimate?`<button class="ultimate-btn" id="ultimateBtn" ${money<ULTIMATE_COST?'disabled':''}>✧　解鎖終極型態 · 攻擊 +500% · ${ULTIMATE_COST} ◆</button>`:'';
+      const buffInfo=divineBuffDamage>0?`　/　神明 BUFF +${Math.round(divineBuffDamage*100)}%`:'';
+      const upgradeLabel=waiting?'先選進化':t.level>=5?(t.ultimate?'✧　終極型態已解鎖':'⬆　已達最高級'):`⬆　升級至 ${t.level+1} 級 · ${upcost} ◆`;
+      info.innerHTML=`<div class="selection-top"><div class="selection-name" style="color:${evoColor}">${t.ultimate?'✧':(evo?.icon||s.icon)}　${t.ultimate?'終極型態':(evo?.name||s.name)}</div><div class="selection-level">LV.${t.level}</div></div><div class="selection-stats">DMG ${Math.round(d.damage)}　/　ATK/s ${(1/d.rate).toFixed(1)}　/　擊破 ${t.kills}${buffInfo}</div>${evoBadge}${ultimateBadge}${evoPrompt}${ultimateAction}<div class="selection-actions"><button class="upgrade-btn" id="upgradeBtn" ${money<upcost||t.level>=5||waiting?'disabled':''}>${upgradeLabel}</button><button id="sellBtn">↗　回收 · ${Math.round(t.spent*.65)} ◆</button></div>`;
+      $('upgradeBtn').onclick=upgradeSelected;$('sellBtn').onclick=sellSelected;
+      if(waiting)for(const path of ['attack','speed','demon','deity','poison','storm'])$(`evolve${path[0].toUpperCase()}${path.slice(1)}Btn`).onclick=()=>evolveSelected(path);
+      if(canUltimate)$('ultimateBtn').onclick=ultimateSelected;
+    }
+    function statsFor(t){const s=towerTypes[t.type],lvl=t.level-1,evo=t.evolution?s.evolutions[t.evolution]:null;return {damage:s.damage*(1+lvl*.58)*(evo?.damage||1)*(t.ultimate?6:1)*(1+divineBuffDamage),rate:s.rate*(1-lvl*.085)*(evo?.rate||1),range:s.range+lvl*.12,splashRadius:(s.splash??(t.type==='cannon'?.65:0))*(evo?.splash||1),splashDamage:s.splashDamage??.55,slowFactor:evo?.slowFactor||.48,slowDuration:evo?.slowDuration||1.65}}
+    function upgradeSelected(){const t=selectedTower;if(!t)return;const s=towerTypes[t.type],cost=Math.round(s.upgrade*(1+(t.level-1)*.55));if(t.level>=5||money<cost||(!t.evolution&&t.level>=3)){toast('無法升級');return}money-=cost;t.spent+=cost;t.level++;updateHud();toast(`${t.evolution?s.evolutions[t.evolution].name:s.name} 升級至 LV.${t.level}`);draw()}
+    function evolveSelected(path){const t=selectedTower;if(!t||t.level<3||t.evolution)return;const s=towerTypes[t.type],cost=evolutionCostFor(t.type,path);if(money<cost){toast('能源晶片不足');return}money-=cost;t.spent+=cost;t.evolution=path;if(path==='demon')t.summonCooldown=.7;updateHud();toast(`${s.evolutions[path].name} 進化完成`);burst(t.c+.5,t.r+.5,s.evolutions[path].color,24);draw()}
+    function ultimateSelected(){const t=selectedTower;if(!t||t.level<5||!t.evolution||t.ultimate)return;if(money<ULTIMATE_COST){toast('能源晶片不足');return}money-=ULTIMATE_COST;t.spent+=ULTIMATE_COST;t.ultimate=true;updateHud();toast('終極型態解鎖 · 攻擊力 +500%');burst(t.c+.5,t.r+.5,'#ffe29a',36);draw()}
+    function sellSelected(){const t=selectedTower;if(!t)return;const refund=Math.round(t.spent*.65);money+=refund;towers=towers.filter(x=>x!==t);selectedTower=null;updateHud();toast(`防禦塔回收 +${refund} 晶片`);draw()}
+    function onBoardClick(ev){if(gameOver)return;const p=worldPos(ev),c=Math.floor(p.x),r=Math.floor(p.y);if(selectedType){placeTower(selectedType,c,r);towerCards.forEach(b=>b.classList.toggle('chosen',b.dataset.type===selectedType));$('boardHint').textContent=selectedType?`部署${towerTypes[selectedType].name} · 點擊任意空格放置 · ESC 取消`:'選擇防禦塔，再點擊空地部署';return}const t=towers.find(x=>x.c===c&&x.r===r);selectedTower=t||null;updateHud();draw()}
+    function update(dt){
+      const step=dt*speed;if(!running){advanceEffects(step);return}now+=step;
+      const shrineCount=towers.filter(t=>t.evolution==='deity').length;
+      if(shrineCount){divineBuffDamage+=step*shrineCount*.01;const shown=Math.floor(divineBuffDamage*100);if(shown!==lastDivinePercent){lastDivinePercent=shown;updateHud()}}
+      if(spawnQueue.length){spawnTimer-=step;if(spawnTimer<=0){createEnemy(spawnQueue.shift());spawnTimer=.82}}
+      for(const e of enemies){if(e.hitFlash>0)e.hitFlash-=step;let move=e.speed*(now<e.slowUntil?e.slowFactor:1)*step;while(move>0&&e.seg<route.length-1){const a=route[e.seg],b=route[e.seg+1],dist=segmentLengths[e.seg],left=dist-e.segmentProgress,amount=Math.min(move,left);e.x+=(b[0]-a[0])/dist*amount;e.y+=(b[1]-a[1])/dist*amount;e.segmentProgress=(e.segmentProgress||0)+amount;e.travelled+=amount;move-=amount;if(e.segmentProgress>=dist-1e-6){e.seg++;e.segmentProgress=0}}if(e.seg>=route.length-1)e.reached=true}
+      for(const t of towers){
+        if(t.evolution==='demon'){t.summonCooldown-=step;if(t.summonCooldown<=0){summonedBeasts.push({x:t.c+.5,y:t.r+.5,target:null,owner:t,damage:statsFor(t).damage*towerTypes[t.type].evolutions.demon.beastDamage,speed:4.2,color:'#f46d83',dead:false});t.summonCooldown=8}}
+        t.cooldown-=step;if(t.cooldown>0)continue;const st=statsFor(t),cx=t.c+.5,cy=t.r+.5,targets=enemies.filter(e=>!e.dead&&!e.reached&&Math.hypot(e.x-cx,e.y-cy)<=st.range).sort((a,b)=>b.travelled-a.travelled);if(!targets.length)continue;t.cooldown=st.rate;
+        if(t.type==='laser'){fireLaser(t,targets[0],st,cx,cy);continue}
+        if(t.type==='scatter'){for(const [i,target] of targets.slice(0,towerTypes.scatter.scatterCount).entries())bullets.push({x:cx,y:cy,target,tx:target.x,ty:target.y,type:t.type,damage:st.damage*(i===0?1:towerTypes.scatter.scatterDamage),speed:towerTypes[t.type].projectileSpeed,tower:t})}
+        else{const target=targets[0];bullets.push({x:cx,y:cy,target,tx:target.x,ty:target.y,type:t.type,damage:st.damage,speed:towerTypes[t.type].projectileSpeed|| (t.type==='cannon'?4.6:7.3),tower:t})}
+      }
+      for(const b of bullets){if(b.target.dead||b.target.reached){b.dead=true;continue}b.tx=b.target.x;b.ty=b.target.y;const dx=b.tx-b.x,dy=b.ty-b.y,d=Math.hypot(dx,dy),m=b.speed*step;if(d<=m+.08){hitTarget(b);b.dead=true}else{b.x+=dx/d*m;b.y+=dy/d*m}}
+      bullets=bullets.filter(b=>!b.dead);
+      for(const e of enemies){if(!e.poisonEffects?.length)continue;const active=[];for(const effect of e.poisonEffects)if(effect.expires>now){applyDamage(e,effect.dps*step,effect.tower,false);active.push(effect)}e.poisonEffects=active}
+      for(const beast of summonedBeasts){if(!towers.includes(beast.owner)){beast.dead=true;continue}if(!beast.target||beast.target.dead||beast.target.reached)beast.target=enemies.filter(e=>!e.dead&&!e.reached).sort((a,b)=>b.travelled-a.travelled)[0]||null;if(!beast.target)continue;const dx=beast.target.x-beast.x,dy=beast.target.y-beast.y,d=Math.hypot(dx,dy),stepMove=beast.speed*step;if(d<=stepMove+beast.target.radius){applyDamage(beast.target,beast.damage,beast.owner);burst(beast.target.x,beast.target.y,beast.color,11);beast.dead=true}else if(d>0){beast.x+=dx/d*stepMove;beast.y+=dy/d*stepMove}}
+      summonedBeasts=summonedBeasts.filter(b=>!b.dead);
+      let earned=false;for(const e of enemies)if(e.reached&&!e.dead){e.dead=true;lives-=e.lives;floating.push({x:e.x,y:e.y,text:`-${e.lives} ♥`,color:'#ff7893',life:1})}for(const e of enemies)if(e.hp<=0&&!e.dead){e.dead=true;kills++;score+=Math.round(e.reward*(e.kind==='boss'?2:1));money+=e.reward;earned=true;const t=e.lastTower;if(t)t.kills++;floating.push({x:e.x,y:e.y,text:`+${e.reward} ◆`,color:'#c6f36b',life:.8});burst(e.x,e.y,e.color,10)}
+      enemies=enemies.filter(e=>!e.dead);if(earned)updateHud();if(lives<=0){lives=0;endGame()}else if(running&&spawnQueue.length===0&&enemies.length===0){running=false;updateHud();toast(`第 ${wave} 波已守住`)}
+      advanceEffects(step);
+    }
+    function advanceEffects(step){for(const p of particles){p.life-=step;p.x+=p.vx*step;p.y+=p.vy*step;p.vx*=Math.max(0,1-step*2.2);p.vy*=Math.max(0,1-step*2.2)}particles=particles.filter(p=>p.life>0);for(const f of floating){f.life-=step;f.y-=step*.55}floating=floating.filter(f=>f.life>0);for(const link of lightningLinks)link.life-=step;lightningLinks=lightningLinks.filter(link=>link.life>0);for(const beam of laserBeams)beam.life-=step;laserBeams=laserBeams.filter(beam=>beam.life>0)}
+    function damageMultiplierFor(e){return e.markUntil>now?1+(e.markBonus||0):1}
+    function applyDamage(e,amount,tower,flash=true){if(!e||e.dead)return 0;const dealt=amount*damageMultiplierFor(e);e.hp-=dealt;if(flash)e.hitFlash=.12;e.lastTower=tower;return dealt}
+    function applyEvolutionOnHit(e,t,damage){if(!t.evolution)return;const evo=sTowerEvolution(t);if(t.evolution==='poison'){e.poisonEffects=e.poisonEffects||[];let effect=e.poisonEffects.find(p=>p.tower===t);if(!effect){effect={tower:t,dps:0,expires:0};e.poisonEffects.push(effect)}effect.dps=damage*evo.poisonDps;effect.expires=now+evo.poisonDuration;burst(e.x,e.y,evo.color,7)}if(t.evolution==='storm')chainLightning(e,t,damage)}
+    function fireLaser(t,target,st,cx,cy){const dx=target.x-cx,dy=target.y-cy,length=Math.hypot(dx,dy)||1,ux=dx/length,uy=dy/length,spec=towerTypes.laser;const lined=enemies.map(e=>{const ex=e.x-cx,ey=e.y-cy,along=ex*ux+ey*uy,side=Math.abs(ex*uy-ey*ux);return {e,along,side}}).filter(v=>!v.e.dead&&!v.e.reached&&v.along>0&&v.along<=st.range&&v.side<=spec.pierceWidth).sort((a,b)=>a.along-b.along).slice(0,spec.pierceCount+1);if(!lined.length)return;for(let i=0;i<lined.length;i++){const {e}=lined[i],damage=st.damage*(i?spec.pierceDamage**i:1);applyDamage(e,damage,t);applyEvolutionOnHit(e,t,damage);burst(e.x,e.y,t.evolution?sTowerEvolution(t).color:spec.color,5)}const end=lined[lined.length-1];laserBeams.push({x1:cx,y1:cy,x2:end.e.x,y2:end.e.y,color:t.evolution?sTowerEvolution(t).color:spec.color,life:.15,max:.15})}
+    function hitTarget(b){const e=b.target,st=statsFor(b.tower),evo=b.tower.evolution?sTowerEvolution(b.tower):null;if(e.dead)return;applyDamage(e,b.damage,b.tower);if(b.type==='frost'){e.slowUntil=now+st.slowDuration;e.slowFactor=st.slowFactor}if(st.splashRadius>0){burst(e.x,e.y,evo?.color||towerTypes[b.type].color,15);for(const other of enemies)if(other!==e&&!other.dead&&Math.hypot(other.x-e.x,other.y-e.y)<st.splashRadius)applyDamage(other,b.damage*st.splashDamage*(evo?.splash||1),b.tower)}else burst(e.x,e.y,evo?.color||(b.type==='frost'?'#91eaf3':towerTypes[b.type].color),5);if(b.type==='mark'){e.markUntil=now+towerTypes.mark.markDuration;e.markBonus=Math.max(e.markBonus||0,towerTypes.mark.markBonus);burst(e.x,e.y,'#d7c4ff',9)}applyEvolutionOnHit(e,b.tower,b.damage)}
+    function chainLightning(first,tower,damage){const evo=sTowerEvolution(tower),points=[{x:first.x,y:first.y}],hit=new Set([first]);let current=first;for(let n=0;n<evo.chainCount;n++){const next=enemies.filter(e=>!e.dead&&!e.reached&&!hit.has(e)&&Math.hypot(e.x-current.x,e.y-current.y)<=evo.chainRange).sort((a,b)=>Math.hypot(a.x-current.x,a.y-current.y)-Math.hypot(b.x-current.x,b.y-current.y))[0];if(!next)break;applyDamage(next,damage*evo.chainDamage,tower);hit.add(next);points.push({x:next.x,y:next.y});burst(next.x,next.y,evo.color,7);current=next}if(points.length>1)lightningLinks.push({points,color:evo.color,life:.18,max:.18})}
+    function sTowerEvolution(t){return towerTypes[t.type].evolutions[t.evolution]}
+    function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=.25+Math.random()*1.3;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,life:.22+Math.random()*.3,max:.52,size:.035+Math.random()*.05})}}
+    function endGame(){running=false;gameOver=true;updateHud();showOverlay('核心失守',`防線止步於第 ${wave} 波，成功攔截 ${kills} 個敵人。<br>重新部署，調整你的防禦策略。`,'重新開始','✕')}
+    function draw(){if(!ctx||!W||!H)return;ctx.clearRect(0,0,W,H);ctx.save();ctx.scale(W/COLS,H/ROWS);
+      ctx.fillStyle='#182638';ctx.fillRect(0,0,COLS,ROWS);
+      for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){let v=(c*13+r*17+c*r*7)%11;ctx.fillStyle=v<3?'#1b2b39':v<7?'#1a2938':'#192837';ctx.fillRect(c+.015,r+.015,.97,.97);if(v===4||v===8){ctx.fillStyle='#9bb28b18';ctx.beginPath();ctx.arc(c+.22+(v%3)*.2,r+.25+((c+r)%3)*.2,.018,0,Math.PI*2);ctx.fill()}}
+      drawPath();
+      for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(canPlace(c,r)){ctx.strokeStyle='#9aaeb51b';ctx.lineWidth=.018;ctx.setLineDash([.06,.07]);ctx.strokeRect(c+.08,r+.08,.84,.84);ctx.setLineDash([])}
+      if(selectedType&&hoverCell){const [c,r]=hoverCell;ctx.globalAlpha=.28;ctx.fillStyle=canPlace(c,r)?towerTypes[selectedType].color:'#ff7185';ctx.fillRect(c,r,1,1);ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(c+.5,r+.5,towerTypes[selectedType].range,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+      drawDivineGodlings();
+      for(const t of towers)drawTower(t);
+      for(const b of bullets)drawBullet(b);
+      for(const beam of laserBeams)drawLaserBeam(beam);
+      for(const e of enemies)drawEnemy(e);
+      for(const beast of summonedBeasts)drawDemonBeast(beast);
+      for(const link of lightningLinks)drawLightningLink(link);
+      for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/(p.max||.5));ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size||.04,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+      for(const f of floating){ctx.globalAlpha=Math.min(1,f.life*2);ctx.fillStyle=f.color;ctx.font='bold .16px "DM Mono",monospace';ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y-.15);ctx.globalAlpha=1}
+      drawGate(route[0][0],route[0][1],'IN');drawGate(route[route.length-1][0],route[route.length-1][1],'CORE');ctx.restore();
+      const total=6+wave*2,progress=wave===0?0:Math.min(100,((total-spawnQueue.length-enemies.length)/total)*100);$('progressFill').style.width=`${progress}%`;
+    }
+    function drawPath(){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();route.forEach((p,i)=>{const x=p[0],y=p[1];if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.strokeStyle='#c8ad743c';ctx.lineWidth=.68;ctx.stroke();ctx.strokeStyle='#d4bf8a';ctx.globalAlpha=.52;ctx.lineWidth=.58;ctx.stroke();ctx.strokeStyle='#b39a6d';ctx.globalAlpha=.56;ctx.lineWidth=.48;ctx.setLineDash([.025,.10]);ctx.stroke();ctx.setLineDash([]);for(const p of route.slice(1,-1)){ctx.fillStyle='#e5ce9868';ctx.beginPath();ctx.arc(p[0],p[1],.11,0,Math.PI*2);ctx.fill()}ctx.restore()}
+    function drawDivineGodlings(){if(!towers.some(t=>t.evolution==='deity'))return;ctx.save();for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const x=c+.5,y=r+.5;ctx.globalAlpha=.36;ctx.strokeStyle='#ffe7a1';ctx.lineWidth=.018;ctx.shadowColor='#ffe6a0';ctx.shadowBlur=.05;ctx.beginPath();ctx.arc(x,y-.025,.105,Math.PI*1.12,Math.PI*1.88);ctx.stroke();ctx.fillStyle='#ffe7a1';ctx.beginPath();ctx.arc(x,y-.035,.035,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(x,y+.005);ctx.lineTo(x-.075,y+.11);ctx.lineTo(x+.075,y+.11);ctx.closePath();ctx.fill();ctx.fillStyle='#5a4829';ctx.beginPath();ctx.arc(x-.012,y-.04,.005,0,Math.PI*2);ctx.arc(x+.012,y-.04,.005,0,Math.PI*2);ctx.fill()}ctx.restore()}
+    function drawGate(x,y,label){ctx.save();ctx.translate(x,y);ctx.fillStyle=label==='IN'?'#7c9e9070':'#d1ee7860';ctx.strokeStyle=label==='IN'?'#9cc8aa':'#d5f47d';ctx.lineWidth=.035;ctx.beginPath();ctx.arc(0,0,.29,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#ecf3dd';ctx.font='bold .12px "DM Mono",monospace';ctx.textAlign='center';ctx.fillText(label,0,-.4);ctx.restore()}
+    function drawTower(t){const s=towerTypes[t.type],evo=t.evolution?s.evolutions[t.evolution]:null,color=evo?.color||s.color,x=t.c+.5,y=t.r+.5,sel=t===selectedTower,st=statsFor(t),level=t.level;ctx.save();
+      if(sel){ctx.fillStyle=color+'18';ctx.beginPath();ctx.arc(x,y,st.range,0,Math.PI*2);ctx.fill();ctx.strokeStyle=color+'66';ctx.lineWidth=.018;ctx.setLineDash([.08,.07]);ctx.stroke();ctx.setLineDash([])}
+      if(evo){const orbit=.36+(level-3)*.025;ctx.strokeStyle=color+'88';ctx.lineWidth=.025;ctx.beginPath();ctx.arc(x,y,orbit,0,Math.PI*2);ctx.stroke();ctx.fillStyle=color;ctx.lineWidth=.035;
+        if(t.evolution==='attack'){for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,ix=x+Math.cos(a)*.24,iy=y+Math.sin(a)*.24,ox=x+Math.cos(a)*.44,oy=y+Math.sin(a)*.44,px=Math.cos(a+Math.PI/2)*.07,py=Math.sin(a+Math.PI/2)*.07;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ix+px,iy+py);ctx.lineTo(ix-px,iy-py);ctx.closePath();ctx.fill()}}
+        else if(t.evolution==='speed'){for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3;ctx.save();ctx.translate(x+Math.cos(a)*orbit,y+Math.sin(a)*orbit);ctx.rotate(a);ctx.beginPath();ctx.moveTo(-.10,-.035);ctx.lineTo(.13,0);ctx.lineTo(-.10,.035);ctx.closePath();ctx.fill();ctx.restore()}}
+        else if(t.evolution==='demon'){ctx.beginPath();ctx.moveTo(x-.22,y-.24);ctx.lineTo(x-.28,y-.46);ctx.lineTo(x-.08,y-.32);ctx.lineTo(x,y-.47);ctx.lineTo(x+.09,y-.32);ctx.lineTo(x+.29,y-.46);ctx.lineTo(x+.22,y-.21);ctx.closePath();ctx.fill()}
+        else if(t.evolution==='deity'){ctx.strokeStyle=color;ctx.lineWidth=.035;ctx.beginPath();ctx.arc(x,y,orbit+.065,Math.PI*1.08,Math.PI*1.92);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*.39,y+Math.sin(a)*.39);ctx.lineTo(x+Math.cos(a)*.47,y+Math.sin(a)*.47);ctx.stroke()}}
+        else if(t.evolution==='poison'){for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3,px=x+Math.cos(a)*orbit,py=y+Math.sin(a)*orbit;ctx.beginPath();ctx.arc(px,py,.045,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(px,py-.085);ctx.lineTo(px-.035,py-.025);ctx.lineTo(px+.035,py-.025);ctx.closePath();ctx.fill()}}
+        else if(t.evolution==='storm'){ctx.strokeStyle=color;ctx.lineWidth=.04;for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3,px=x+Math.cos(a)*orbit,py=y+Math.sin(a)*orbit;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*.2,y+Math.sin(a)*.2);ctx.lineTo(px,py);ctx.lineTo(px-Math.sin(a)*.06,py+Math.cos(a)*.06);ctx.stroke()}}
+      }
+      const pad=.27+(level-1)*.035;ctx.shadowColor=color+'78';ctx.shadowBlur=.10+level*.025;ctx.fillStyle='#0d1722';ctx.strokeStyle=sel?color:(evo?color+'b0':'#71808c');ctx.lineWidth=.035+(level-1)*.006;ctx.beginPath();ctx.roundRect(x-pad,y-pad,pad*2,pad*2,.10);ctx.fill();ctx.stroke();ctx.shadowBlur=.04+level*.012;
+      if(t.type==='pulse'){const barrels=t.evolution==='speed'?3:1,reach=.19+(level-1)*.025;ctx.strokeStyle=color;ctx.lineCap='round';ctx.lineWidth=.055+(level-1)*.012;for(let i=0;i<barrels;i++){const off=(i-(barrels-1)/2)*.085;ctx.beginPath();ctx.moveTo(x-.015+off,y+.025);ctx.lineTo(x+reach+off,y-reach);ctx.stroke()}ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-.20);ctx.lineTo(x+.20,y);ctx.lineTo(x,y+.20);ctx.lineTo(x-.20,y);ctx.closePath();ctx.fill();}
+      else if(t.type==='cannon'){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,.17+(level-1)*.018,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#15212c';ctx.lineCap='round';ctx.lineWidth=.12+(level-1)*.016;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.23+(level-1)*.025,y-.20-(level-1)*.025);ctx.stroke();ctx.lineWidth=.035;ctx.strokeStyle='#fff4d0';ctx.beginPath();ctx.moveTo(x+.17,y-.15);ctx.lineTo(x+.27+(level-1)*.025,y-.24-(level-1)*.025);ctx.stroke();}
+      else if(t.type==='sniper'){ctx.fillStyle='#182532';ctx.strokeStyle=color;ctx.lineWidth=.045;ctx.beginPath();ctx.roundRect(x-.16,y-.19,.32,.38,.07);ctx.fill();ctx.stroke();ctx.strokeStyle=color;ctx.lineCap='round';ctx.lineWidth=.065+(level-1)*.012;ctx.beginPath();ctx.moveTo(x-.02,y-.04);ctx.lineTo(x+.27+(level-1)*.02,y-.22);ctx.stroke();ctx.lineWidth=.035;ctx.beginPath();ctx.arc(x+.03,y-.10,.09,Math.PI,Math.PI*2);ctx.stroke();ctx.fillStyle='#f6e9dc';ctx.beginPath();ctx.arc(x-.04,y+.07,.035,0,Math.PI*2);ctx.fill();}
+      else if(t.type==='scatter'){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-.19);ctx.lineTo(x+.18,y-.10);ctx.lineTo(x+.18,y+.10);ctx.lineTo(x,y+.19);ctx.lineTo(x-.18,y+.10);ctx.lineTo(x-.18,y-.10);ctx.closePath();ctx.fill();ctx.strokeStyle='#16232a';ctx.lineCap='round';ctx.lineWidth=.055+(level-1)*.008;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(x+.01,y+i*.055);ctx.lineTo(x+.27,y+i*.10-.04);ctx.stroke()}}
+      else if(t.type==='mortar'){ctx.fillStyle='#27312d';ctx.beginPath();ctx.ellipse(x,y+.08,.22,.14,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,.14,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#172129';ctx.lineCap='round';ctx.lineWidth=.14+(level-1)*.012;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-.02,y-.25-(level-1)*.018);ctx.stroke();ctx.strokeStyle='#fff0c7';ctx.lineWidth=.025;ctx.beginPath();ctx.arc(x,y,.09,0,Math.PI*2);ctx.stroke();}
+      else if(t.type==='laser'){ctx.strokeStyle=color;ctx.lineWidth=.045;ctx.beginPath();ctx.arc(x,y,.20,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#172532';ctx.beginPath();ctx.moveTo(x-.18,y-.12);ctx.lineTo(x-.28,y-.24);ctx.lineTo(x-.05,y-.20);ctx.lineTo(x+.18,y-.12);ctx.lineTo(x+.28,y-.24);ctx.lineTo(x+.20,y+.01);ctx.lineTo(x+.12,y+.18);ctx.lineTo(x,y+.07);ctx.lineTo(x-.12,y+.18);ctx.lineTo(x-.20,y+.01);ctx.closePath();ctx.fill();ctx.fillStyle='#ddf7ff';ctx.shadowColor=color;ctx.shadowBlur=.12;ctx.beginPath();ctx.arc(x,y-.02,.075+(level-1)*.008,0,Math.PI*2);ctx.fill();}
+      else if(t.type==='mark'){ctx.strokeStyle=color;ctx.lineWidth=.055;ctx.beginPath();ctx.arc(x,y,.16,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(x-.30,y);ctx.lineTo(x-.11,y);ctx.moveTo(x+.11,y);ctx.lineTo(x+.30,y);ctx.moveTo(x,y-.30);ctx.lineTo(x,y-.11);ctx.moveTo(x,y+.11);ctx.lineTo(x,y+.30);ctx.stroke();ctx.fillStyle='#1a2030';ctx.beginPath();ctx.arc(x,y,.10,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,.045,0,Math.PI*2);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=.035;ctx.beginPath();ctx.moveTo(x+.08,y-.11);ctx.lineTo(x+.18,y-.23);ctx.lineTo(x+.12,y-.28);ctx.stroke();}
+      else{const spike=.25+(level-1)*.025;ctx.fillStyle=color;ctx.strokeStyle='#162832';ctx.lineWidth=.025;ctx.beginPath();ctx.moveTo(x,y-spike);ctx.lineTo(x+.16,y-.03);ctx.lineTo(x+.04,y+.02);ctx.lineTo(x+.18,y+.19);ctx.lineTo(x,y+.11);ctx.lineTo(x-.18,y+.19);ctx.lineTo(x-.04,y+.02);ctx.lineTo(x-.16,y-.03);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#e8ffff';ctx.lineWidth=.022;ctx.beginPath();ctx.moveTo(x,y-.17);ctx.lineTo(x,y+.12);ctx.stroke();}
+      for(let i=0;i<t.level-1;i++){const a=-Math.PI/2+i*(Math.PI*2/Math.max(1,t.level-1)),r=.29;ctx.fillStyle=i<t.level-2?color:'#eff6df';ctx.shadowColor=color;ctx.shadowBlur=.07;ctx.beginPath();ctx.arc(x+Math.cos(a)*r,y+Math.sin(a)*r,.035+(t.level>=4?.007:0),0,Math.PI*2);ctx.fill()}
+      ctx.shadowBlur=0;ctx.fillStyle='#f5f8ee';ctx.font='bold .105px "DM Mono",monospace';ctx.textAlign='center';ctx.fillText(`${t.level}`,x,y+.035);if(t.ultimate)drawUltimatePortrait(t,x,y);ctx.restore()}
+    function drawUltimatePortrait(t,x,y){const image=ultimateSprites[t.type];if(!image?.complete||!image.naturalWidth)return;const height=1.26,ratio=image.naturalWidth/image.naturalHeight,width=Math.min(1.12,height*ratio),drawHeight=width/ratio,drawX=Math.max(.015,Math.min(COLS-width-.015,x-width/2)),drawY=Math.max(.015,Math.min(ROWS-drawHeight-.015,y+drawHeight*.30-drawHeight));ctx.save();ctx.globalAlpha=1;ctx.shadowColor='#ffe29a';ctx.shadowBlur=.16;ctx.drawImage(image,drawX,drawY,width,drawHeight);ctx.restore()}
+    function drawLightningLink(link){ctx.save();ctx.globalAlpha=Math.max(.25,link.life/link.max);ctx.strokeStyle=link.color;ctx.lineWidth=.045;ctx.lineCap='round';ctx.shadowColor=link.color;ctx.shadowBlur=.12;for(let i=0;i<link.points.length-1;i++){const a=link.points[i],b=link.points[i+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,px=-dy/len*.055,py=dx/len*.055;ctx.beginPath();ctx.moveTo(a.x,a.y);for(let n=1;n<4;n++){const t=n/4,zig=n%2?1:-1;ctx.lineTo(a.x+dx*t+px*zig,a.y+dy*t+py*zig)}ctx.lineTo(b.x,b.y);ctx.stroke()}ctx.restore()}
+    function drawDemonBeast(beast){ctx.save();ctx.translate(beast.x,beast.y);ctx.shadowColor=beast.color;ctx.shadowBlur=.16;ctx.fillStyle='#351d2c';ctx.beginPath();ctx.ellipse(-.025,.015,.135,.09,-.08,0,Math.PI*2);ctx.fill();ctx.fillStyle=beast.color;ctx.beginPath();ctx.arc(.085,-.035,.087,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(.035,-.09);ctx.lineTo(.025,-.17);ctx.lineTo(.095,-.105);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(.105,-.105);ctx.lineTo(.16,-.17);ctx.lineTo(.155,-.065);ctx.closePath();ctx.fill();ctx.fillStyle='#ffe5a3';ctx.beginPath();ctx.arc(.112,-.04,.012,0,Math.PI*2);ctx.arc(.164,-.04,.012,0,Math.PI*2);ctx.fill();ctx.strokeStyle=beast.color;ctx.lineWidth=.035;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-.12,.02);ctx.lineTo(-.20,-.04);ctx.lineTo(-.24,-.095);ctx.stroke();ctx.beginPath();ctx.moveTo(-.075,.075);ctx.lineTo(-.09,.13);ctx.moveTo(.045,.075);ctx.lineTo(.065,.13);ctx.stroke();ctx.restore()}
+    function drawEnemy(e){ctx.save();ctx.translate(e.x,e.y);const col=e.hitFlash>0?'#fff4db':e.color;ctx.shadowColor=e.color;ctx.shadowBlur=e.kind==='boss'?.25:.12;ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,e.radius,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff9';ctx.lineWidth=.025;ctx.stroke();ctx.fillStyle='#20232b';ctx.beginPath();ctx.arc(-e.radius*.28,-e.radius*.1,e.radius*.12,0,Math.PI*2);ctx.arc(e.radius*.28,-e.radius*.1,e.radius*.12,0,Math.PI*2);ctx.fill();ctx.restore();const bw=e.kind==='boss'?.7:.42,bh=.055;ctx.fillStyle='#111822';ctx.fillRect(e.x-bw/2,e.y-e.radius-.15,bw,bh);ctx.fillStyle=e.hp/e.maxHp>.5?'#b8f278':'#ff8291';ctx.fillRect(e.x-bw/2,e.y-e.radius-.15,bw*Math.max(0,e.hp/e.maxHp),bh);if(now<e.slowUntil){ctx.strokeStyle='#8feef0';ctx.lineWidth=.028;ctx.beginPath();ctx.arc(e.x,e.y,e.radius+.07,0,Math.PI*2);ctx.stroke()}if(e.poisonEffects?.length){ctx.strokeStyle='#b3e86c';ctx.lineWidth=.035;ctx.beginPath();ctx.arc(e.x,e.y,e.radius+.12,0,Math.PI*2);ctx.stroke()}if(e.markUntil>now){ctx.strokeStyle='#d7c4ff';ctx.lineWidth=.035;ctx.setLineDash([.055,.045]);ctx.beginPath();ctx.arc(e.x,e.y,e.radius+.17,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}}
+    function drawBullet(b){const color=b.tower.evolution?sTowerEvolution(b.tower).color:towerTypes[b.type].bullet;ctx.save();ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=.16;ctx.beginPath();ctx.arc(b.x,b.y,b.type==='cannon'||b.type==='mortar'?.09:.055,0,Math.PI*2);ctx.fill();ctx.restore()}
+    function drawLaserBeam(beam){ctx.save();ctx.globalAlpha=Math.max(.18,beam.life/beam.max);ctx.strokeStyle=beam.color;ctx.lineCap='round';ctx.shadowColor=beam.color;ctx.shadowBlur=.16;ctx.lineWidth=.10;ctx.beginPath();ctx.moveTo(beam.x1,beam.y1);ctx.lineTo(beam.x2,beam.y2);ctx.stroke();ctx.strokeStyle='#f1fcff';ctx.lineWidth=.025;ctx.beginPath();ctx.moveTo(beam.x1,beam.y1);ctx.lineTo(beam.x2,beam.y2);ctx.stroke();ctx.restore()}
+    function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(frame)}
+    towerCards.forEach(b=>b.addEventListener('click',()=>selectType(b.dataset.type)));
+    canvas.addEventListener('mousemove',ev=>{const p=worldPos(ev);hoverCell=[Math.floor(p.x),Math.floor(p.y)]});canvas.addEventListener('mouseleave',()=>hoverCell=null);canvas.addEventListener('click',onBoardClick);
+    $('waveBtn').addEventListener('click',()=>{if(!started||(!running&&!spawnQueue.length&&!enemies.length)){beginWave()}else if(gameOver)restart()});$('pauseBtn').addEventListener('click',()=>{if(!started||gameOver)return;startWaveAction()});$('overlayBtn').addEventListener('click',()=>{if(gameOver){restart();beginWave()}else if(!started){beginWave()}else{running=true;hideOverlay();updateHud()}});$('speedBtn').addEventListener('click',()=>{speed=speed===1?2:1;updateHud()});
+    window.addEventListener('keydown',ev=>{if(ev.code==='Escape'){selectedType=null;towerCards.forEach(b=>b.classList.remove('chosen'));$('boardHint').textContent='選擇防禦塔，再點擊空地部署';}if(ev.code==='Space'&&!ev.repeat){ev.preventDefault();if(started&&!gameOver)startWaveAction();else if(!started&&!gameOver)beginWave()}});
+    new ResizeObserver(resize).observe(canvas);resize();updateHud();requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
